@@ -100,6 +100,27 @@ export async function bootstrapCloudSession(user: User): Promise<CloudBootstrapR
   }
 
   if (!memberships || memberships.length === 0) {
+    const pendingName = user.user_metadata?.pending_company_name as string | undefined;
+    if (pendingName && pendingName.trim()) {
+      try {
+        const created = await createCloudCompanyAndActivate({
+          user,
+          companyName: pendingName.trim(),
+          document: (user.user_metadata?.pending_document as string | undefined) || '',
+          city: (user.user_metadata?.pending_city as string | undefined) || '',
+          ownerDisplayName:
+            (user.user_metadata?.pending_owner_name as string | undefined) ||
+            user.email?.split('@')[0] ||
+            'Proprietário',
+        });
+        return { status: 'ready', companyId: created.id };
+      } catch (err) {
+        return {
+          status: 'error',
+          message: err instanceof Error ? err.message : 'Erro ao criar empresa após confirmação.',
+        };
+      }
+    }
     return { status: 'needs_onboarding' };
   }
 

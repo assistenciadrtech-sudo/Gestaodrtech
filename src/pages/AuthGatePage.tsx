@@ -1,20 +1,50 @@
-import React, { useState } from 'react';
-import { Building2, Lock, LogIn, Mail, ShieldCheck, UserPlus, Wrench } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import {
+  Building2,
+  Copy,
+  Lock,
+  LogIn,
+  Mail,
+  MessageCircle,
+  QrCode,
+  ShieldCheck,
+  UserPlus,
+  Wrench,
+} from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 import { getSupabaseClient } from '@/lib/supabase';
 import { createCloudCompanyAndActivate } from '@/db/tenantAuth';
+import { buildPixBrCode, generatePixQrDataUrl } from '@/lib/pix';
+import { openWhatsAppMessage } from '@/lib/whatsapp';
+import { formatCurrency } from '@/lib/format';
+
+const SAAS_PLANS = [
+  { id: 'starter', name: 'Starter (1 Loja / 3 Usuários)', price: 79.9 },
+  { id: 'pro', name: 'Profissional (Ilimitado + PIX + WhatsApp)', price: 149.9 },
+  { id: 'enterprise', name: 'Multi-Lojas / Franquias', price: 249.9 },
+] as const;
 
 interface AuthGatePageProps {
   mode: 'login' | 'onboarding';
   pendingUser: User | null;
+  initialError?: string | null;
   onAuthenticated: () => Promise<void>;
   onEnterDemoMode: () => Promise<void>;
   onSignOut: () => Promise<void>;
 }
 
+function getHashAuthError(): string | null {
+  if (typeof window === 'undefined') return null;
+  const hash = window.location.hash;
+  if (!hash || !hash.includes('error')) return null;
+  const params = new URLSearchParams(hash.replace(/^#/, ''));
+  return params.get('error_description') || params.get('error') || null;
+}
+
 export const AuthGatePage: React.FC<AuthGatePageProps> = ({
   mode,
   pendingUser,
+  initialError,
   onAuthenticated,
   onEnterDemoMode,
   onSignOut,
@@ -22,13 +52,49 @@ export const AuthGatePage: React.FC<AuthGatePageProps> = ({
   const [tab, setTab] = useState<'login' | 'register'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [companyName, setCompanyName] = useState('');
-  const [document, setDocument] = useState('');
-  const [city, setCity] = useState('');
-  const [ownerName, setOwnerName] = useState('');
+  const [companyName, setCompanyName] = useState(
+    () => (pendingUser?.user_metadata?.pending_company_name as string | undefined) || ''
+  );
+  const [document, setDocument] = useState(
+    () => (pendingUser?.user_metadata?.pending_document as string | undefined) || ''
+  );
+  const [city, setCity] = useState(
+    () => (pendingUser?.user_metadata?.pending_city as string | undefined) || ''
+  );
+  const [ownerName, setOwnerName] = useState(
+    () => (pendingUser?.user_metadata?.pending_owner_name as string | undefined) || ''
+  );
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(() => initialError || getHashAuthError());
   const [info, setInfo] = useState<string | null>(null);
+  const [selectedPlanId, setSelectedPlanId] = useState<string>('pro');
+  const [pixQrUrl, setPixQrUrl] = useState('');
+  const [pixPayload, setPixPayload] = useState('');
+
+  const saasPixKey = (import.meta.env.VITE_SAAS_PIX_KEY as string | undefined)?.trim() || '';
+  const saasSupportPhone =
+    (import.meta.env.VITE_SAAS_SUPPORT_WHATSAPP as string | undefined)?.trim() || '';
+  const selectedPlan = SAAS_PLANS.find((p) => p.id === selectedPlanId) || SAAS_PLANS[1];
+
+  useEffect(() => {
+    if (tab !== 'register' || !saasPixKey) {
+      setPixQrUrl('');
+      setPixPayload('');
+      return;
+    }
+    const payload = buildPixBrCode({
+      pixKey: saasPixKey,
+      merchantName:
+        (import.meta.env.VITE_SAAS_MERCHANT_NAME as string | undefined) || 'GESTAOTECH ERP',
+      merchantCity:
+        (import.meta.env.VITE_SAAS_MERCHANT_CITY as string | undefined) || 'SAO PAULO',
+      amount: selectedPlan.price,
+      txid: `SAAS${selectedPlan.id.toUpperCase()}`,
+      description: `Plano ${selectedPlan.id}`,
+    });
+    setPixPayload(payload);
+    void generatePixQrDataUrl(payload).then(setPixQrUrl);
+  }, [tab, saasPixKey, selectedPlan]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -67,6 +133,15 @@ export const AuthGatePage: React.FC<AuthGatePageProps> = ({
       const { data, error: signUpErr } = await client.auth.signUp({
         email: email.trim(),
         password,
+        options: {
+          emailRedirectTo: typeof window !== 'undefined' ? window.location.origin : undefined,
+          data: {
+            pending_company_name: companyName.trim(),
+            pending_document: document.trim(),
+            pending_city: city.trim(),
+            pending_owner_name: ownerName.trim(),
+          },
+        },
       });
       if (signUpErr) {
         setError(signUpErr.message);
@@ -358,6 +433,43 @@ export const AuthGatePage: React.FC<AuthGatePageProps> = ({
                       className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
                     />
                   </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-600">
+                      Plano SaaS
+                    </label>
+                    <select
+                      value={selectedPlanId}
+                      onChange={(e) => setSelectedPlanId(e.target.value)}
+                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                    >
+                      {SAAS_PLANS.map((pl) => (
+                        <option key={pl.id} value={pl.id}>
+                          {pl.name} — {formatCurrency(pl.price)}/mês
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  {pixQrUrl && (
+                    <div className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3">
+                      <img src={pixQrUrl} alt="PIX Assinatura" className="h-20 w-20 rounded-lg bg-white p-1" />
+                      <div className="min-w-0 flex-1 text-xs">
+                        <div className="flex items-center gap-1 font-semibold text-emerald-900">
+                          <QrCode className="h-3.5 w-3.5" /> PIX {formatCurrency(selectedPlan.price)}
+                        </div>
+                        <p className="mt-0.5 truncate text-slate-600">{pixPayload}</p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            void navigator.clipboard?.writeText(pixPayload);
+                            setInfo('Código PIX Copia e Cola copiado!');
+                          }}
+                          className="mt-1 inline-flex items-center gap-1 font-semibold text-emerald-700 hover:underline"
+                        >
+                          <Copy className="h-3 w-3" /> Copiar PIX
+                        </button>
+                      </div>
+                    </div>
+                  )}
                   <button
                     type="submit"
                     disabled={loading}
@@ -365,6 +477,20 @@ export const AuthGatePage: React.FC<AuthGatePageProps> = ({
                   >
                     {loading ? 'Criando empresa...' : 'Criar Conta e Empresa'}
                   </button>
+                  {saasSupportPhone && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openWhatsAppMessage(
+                          saasSupportPhone,
+                          `Olá! Quero contratar/suporte para o GestãoTech ERP (${selectedPlan.name}) para a empresa ${companyName || 'nova'}.`
+                        )
+                      }
+                      className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                    >
+                      <MessageCircle className="h-3.5 w-3.5 text-emerald-600" /> Suporte / Ativação via WhatsApp
+                    </button>
+                  )}
                 </form>
               )}
 

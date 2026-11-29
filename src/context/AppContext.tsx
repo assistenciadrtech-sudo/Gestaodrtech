@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { db } from '@/db/localDb';
 import { ensureInitialData } from '@/db/seed';
@@ -19,6 +19,7 @@ export interface ToastMessage {
 interface AppContextValue {
   ready: boolean;
   authState: AuthState;
+  authError: string | null;
   cloudUser: User | null;
   completeCloudAuth: () => Promise<void>;
   enterDemoMode: () => Promise<void>;
@@ -55,7 +56,10 @@ const AppContext = createContext<AppContextValue | null>(null);
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [ready, setReady] = useState(false);
   const [authState, setAuthState] = useState<AuthState>('loading');
+  const [authError, setAuthError] = useState<string | null>(null);
   const [cloudUser, setCloudUser] = useState<User | null>(null);
+  const cloudUserRef = useRef<User | null>(null);
+  const initRunningRef = useRef(false);
   const [realCloudRole, setRealCloudRole] = useState<CompanyRole | null>(null);
   const [route, setRoute] = useState<AppRoute>('dashboard');
   const [companies, setCompanies] = useState<Company[]>([]);
@@ -105,8 +109,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         null;
       setMembers(activeList);
       setActiveMember(selectedMember);
-      if (cloudUser) {
-        const realMember = activeList.find((m) => m.user_id === cloudUser.id);
+      const currentCloudUser = cloudUserRef.current;
+      if (currentCloudUser) {
+        const realMember = activeList.find((m) => m.user_id === currentCloudUser.id);
         setRealCloudRole(realMember?.role || null);
       } else {
         setRealCloudRole(null);
@@ -118,52 +123,76 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setRealCloudRole(null);
     }
     setDataVersion((v) => v + 1);
-  }, [cloudUser]);
+  }, []);
 
   const initializeAuthAndData = useCallback(async () => {
-    const supabase = getSupabaseClient();
-    if (!supabase) {
-      await ensureInitialData();
-      await reloadData();
-      setAuthState('demo');
-      setReady(true);
-      return;
-    }
+    if (initRunningRef.current) return;
+    initRunningRef.current = true;
+    try {
+      setAuthError(null);
+      const supabase = getSupabaseClient();
+      if (!supabase) {
+        await ensureInitialData();
+        await reloadData();
+        setAuthState('demo');
+        setReady(true);
+        return;
+      }
 
-    const { data: sessionData } = await supabase.auth.getSession();
-    const user = sessionData.session?.user ?? null;
+      const { data: sessionData } = await supabase.auth.getSession();
+      const user = sessionData.session?.user ?? null;
 
-    if (!user) {
-      setCloudUser(null);
-      setRealCloudRole(null);
-      setAuthState('login');
-      setReady(true);
-      return;
-    }
+      if (!user) {
+        cloudUserRef.current = null;
+        setCloudUser(null);
+        setRealCloudRole(null);
+        setAuthState('login');
+        setReady(true);
+        return;
+      }
 
-    setCloudUser(user);
-    const result = await bootstrapCloudSession(user);
-    if (result.status === 'ready') {
-      await reloadData();
-      setAuthState('authenticated');
-      setReady(true);
-    } else if (result.status === 'needs_onboarding') {
-      setAuthState('onboarding');
-      setReady(true);
-    } else {
-      const cached = await db.companies.toArray();
-      if (cached.length > 0) {
+      cloudUserRef.current = user;
+      setCloudUser(user);
+      const result = await bootstrapCloudSession(user);
+      if (result.status === 'ready') {
         await reloadData();
         setAuthState('authenticated');
+        setReady(true);
+      } else if (result.status === 'needs_onboarding') {
+        setAuthState('onboarding');
+        setReady(true);
       } else {
-        setAuthState('login');
+        const cached = await db.companies.toArray();
+        if (cached.length > 0) {
+          await reloadData();
+          setAuthState('authenticated');
+        } else {
+          setAuthError(result.message);
+          setAuthState('onboarding');
+        }
+        setReady(true);
       }
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : 'Erro ao inicializar sessão.');
+      setAuthState('login');
       setReady(true);
+    } finally {
+      initRunningRef.current = false;
     }
   }, [reloadData]);
 
   useEffect(() => {
     void initializeAuthAndData();
+    const supabase = getSupabaseClient();
+    if (!supabase) return;
+    const { data: sub } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') {
+        void initializeAuthAndData();
+      }
+    });
+    return () => {
+      sub.subscription.unsubscribe();
+    };
   }, [initializeAuthAndData]);
 
   const completeCloudAuth = useCallback(async () => {
@@ -174,8 +203,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const enterDemoMode = useCallback(async () => {
     setReady(false);
+    cloudUserRef.current = null;
     setCloudUser(null);
     setRealCloudRole(null);
+    setAuthError(null);
     await ensureInitialData();
     await reloadData();
     setRoute('dashboard');
@@ -189,8 +220,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       await supabase.auth.signOut();
     }
     await clearLocalBusinessData();
+    cloudUserRef.current = null;
     setCloudUser(null);
     setRealCloudRole(null);
+    setAuthError(null);
     setCompanies([]);
     setActiveCompany(null);
     setMembers([]);
@@ -285,6 +318,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       value={{
         ready,
         authState,
+        authError,
         cloudUser,
         completeCloudAuth,
         enterDemoMode,

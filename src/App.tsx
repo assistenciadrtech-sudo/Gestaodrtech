@@ -25,6 +25,7 @@ const ActiveRouteView: React.FC = () => {
   const {
     ready,
     authState,
+    authError,
     cloudUser,
     completeCloudAuth,
     enterDemoMode,
@@ -67,6 +68,7 @@ const ActiveRouteView: React.FC = () => {
       <AuthGatePage
         mode={authState === 'onboarding' ? 'onboarding' : 'login'}
         pendingUser={cloudUser}
+        initialError={authError}
         onAuthenticated={completeCloudAuth}
         onEnterDemoMode={enterDemoMode}
         onSignOut={signOut}

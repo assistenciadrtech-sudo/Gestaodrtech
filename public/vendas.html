@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GestãoTech ERP — Sistema Completo para Assistência Técnica e Loja de Informática</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 antialiased">
+  <!-- Navbar -->
+  <header class="sticky top-0 z-40 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur">
+    <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
+      <div class="flex items-center gap-2.5">
+        <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-500/20 font-bold text-sky-400 ring-1 ring-sky-400/30">
+          GT
+        </div>
+        <span class="text-base font-bold tracking-tight text-white">GestãoTech ERP</span>
+      </div>
+      <nav class="hidden gap-6 text-sm text-slate-300 md:flex">
+        <a href="#recursos" class="hover:text-white">Recursos</a>
+        <a href="#planos" class="hover:text-white">Planos e Preços</a>
+        <a href="#faq" class="hover:text-white">Dúvidas</a>
+      </nav>
+      <div class="flex items-center gap-2.5">
+        <a
+          href="/"
+          class="rounded-xl border border-slate-700 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-800"
+        >
+          Já sou cliente
+        </a>
+        <a
+          href="#planos"
+          class="rounded-xl bg-sky-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-sky-400"
+        >
+          Começar Agora
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <section class="relative overflow-hidden px-4 py-16 sm:py-24">
+    <div class="mx-auto max-w-5xl text-center">
+      <span class="inline-flex items-center gap-2 rounded-full border border-sky-500/30 bg-sky-500/10 px-3.5 py-1 text-xs font-semibold text-sky-300">
+        Online &amp; Offline (PWA) • Multi-Empresa • Integração PIX &amp; WhatsApp
+      </span>
+      <h1 class="mt-6 text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
+        Controle total da sua <span class="text-sky-400">Assistência Técnica</span> e <span class="text-emerald-400">Loja de Informática</span>
+      </h1>
+      <p class="mx-auto mt-5 max-w-2xl text-base text-slate-300 sm:text-lg">
+        Ordens de serviço com fotos e link de acompanhamento em tempo real, PDV com leitor de código de barras e QR, estoque inteligente, financeiro e assinaturas mensais com cobrança PIX.
+      </p>
+      <div class="mt-8 flex flex-wrap justify-center gap-3">
+        <a
+          href="#planos"
+          class="rounded-2xl bg-emerald-500 px-6 py-3.5 text-sm font-bold text-slate-950 shadow-lg shadow-emerald-500/20 hover:bg-emerald-400"
+        >
+          Assinar via PIX e Liberar Acesso
+        </a>
+        <a
+          href="/"
+          class="rounded-2xl border border-slate-700 bg-slate-900 px-6 py-3.5 text-sm font-semibold text-white hover:bg-slate-800"
+        >
+          Testar Sistema
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Recursos -->
+  <section id="recursos" class="border-t border-slate-800/80 bg-slate-900/40 px-4 py-16">
+    <div class="mx-auto max-w-6xl">
+      <div class="text-center">
+        <h2 class="text-2xl font-bold text-white sm:text-3xl">Tudo o que sua empresa precisa em um só lugar</h2>
+        <p class="mt-2 text-sm text-slate-400">Projetado para bancada técnica rápida, balcão ágil e gestão financeira segura.</p>
+      </div>
+      <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div class="rounded-2xl border border-slate-800 bg-slate-900 p-6">
+          <div class="text-sm font-bold text-sky-400">Ordens de Serviço + Link ao Vivo</div>
+          <p class="mt-2 text-xs leading-relaxed text-slate-300">
+            Checklist de entrada, fotos do equipamento pelo celular, leitura de serial por código de barras/QR, baixa automática de peças e link público para o cliente acompanhar o reparo.
+          </p>
+        </div>
+        <div class="rounded-2xl border border-slate-800 bg-slate-900 p-6">
+          <div class="text-sm font-bold text-emerald-400">PDV Rápido com Leitor USB &amp; Câmera</div>
+          <p class="mt-2 text-xs leading-relaxed text-slate-300">
+            Bipe produtos com leitor laser USB ou câmera do celular, calcule troco, gere QR Code PIX na hora, envie comprovante por WhatsApp e faça estorno automático quando precisar.
+          </p>
+        </div>
+        <div class="rounded-2xl border border-slate-800 bg-slate-900 p-6">
+          <div class="text-sm font-bold text-violet-400">Assinaturas Mensais com PIX</div>
+          <p class="mt-2 text-xs leading-relaxed text-slate-300">
+            Gerencie contratos recorrentes de manutenção e suporte, gere cobranças PIX Copia e Cola padrão Banco Central e envie no WhatsApp com 1 clique.
+          </p>
+        </div>
+        <div class="rounded-2xl border border-slate-800 bg-slate-900 p-6">
+          <div class="text-sm font-bold text-amber-400">Estoque com Foto e Importador</div>
+          <p class="mt-2 text-xs leading-relaxed text-slate-300">
+            Cadastre produtos com foto, margem de lucro, alertas de estoque mínimo e importe seus dados antigos de planilhas CSV, JSON ou XML sem digitar tudo de novo.
+          </p>
+        </div>
+        <div class="rounded-2xl border border-slate-800 bg-slate-900 p-6">
+          <div class="text-sm font-bold text-rose-400">Segurança por Perfil de Usuário</div>
+          <p class="mt-2 text-xs leading-relaxed text-slate-300">
+            O proprietário/administrador vê tudo; técnicos e caixas acessam apenas bancada, estoque e vendas, sem enxergar relatórios ou movimentações financeiras.
+          </p>
+        </div>
+        <div class="rounded-2xl border border-slate-800 bg-slate-900 p-6">
+          <div class="text-sm font-bold text-cyan-400">Funciona Online e Offline (PWA)</div>
+          <p class="mt-2 text-xs leading-relaxed text-slate-300">
+            Se a internet cair na loja, suas vendas e OS continuam sendo salvas localmente e sincronizam com a nuvem assim que a conexão voltar.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Planos -->
+  <section id="planos" class="border-t border-slate-800/80 px-4 py-16">
+    <div class="mx-auto max-w-6xl">
+      <div class="text-center">
+        <h2 class="text-2xl font-bold text-white sm:text-3xl">Escolha seu plano e comece hoje</h2>
+        <p class="mt-2 text-sm text-slate-400">Sem fidelidade. Dados isolados com segurança em nuvem.</p>
+      </div>
+      <div class="mt-10 grid gap-6 md:grid-cols-3">
+        <div class="flex flex-col justify-between rounded-2xl border border-slate-800 bg-slate-900 p-6">
+          <div>
+            <h3 class="text-lg font-bold text-white">Starter</h3>
+            <p class="mt-1 text-xs text-slate-400">Ideal para assistência técnica individual</p>
+            <div class="mt-4 text-3xl font-extrabold text-white">R$ 79,90<span class="text-xs font-normal text-slate-400">/mês</span></div>
+            <ul class="mt-5 space-y-2 text-xs text-slate-300">
+              <li>• 1 empresa / até 3 usuários</li>
+              <li>• Ordens de Serviço com fotos e link</li>
+              <li>• PDV + Controle de Estoque</li>
+              <li>• Operação Online e Offline (PWA)</li>
+            </ul>
+          </div>
+          <button
+            type="button"
+            onclick="openCheckout('starter', 'Starter', 79.90)"
+            class="mt-6 w-full rounded-xl border border-sky-500/40 bg-sky-500/10 py-2.5 text-sm font-bold text-sky-300 hover:bg-sky-500/20"
+          >
+            Assinar Starter via PIX
+          </button>
+        </div>
+
+        <div class="flex flex-col justify-between rounded-2xl border-2 border-emerald-500 bg-slate-900 p-6 shadow-xl shadow-emerald-500/10">
+          <div>
+            <span class="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300">
+              Mais Escolhido
+            </span>
+            <h3 class="mt-2 text-lg font-bold text-white">Profissional</h3>
+            <p class="mt-1 text-xs text-slate-400">Para assistências e lojas em crescimento</p>
+            <div class="mt-4 text-3xl font-extrabold text-white">R$ 149,90<span class="text-xs font-normal text-slate-400">/mês</span></div>
+            <ul class="mt-5 space-y-2 text-xs text-slate-300">
+              <li>• Usuários ilimitados com controle por perfil</li>
+              <li>• Financeiro, Fluxo de Caixa e Relatórios</li>
+              <li>• Assinaturas Mensais PIX + WhatsApp</li>
+              <li>• Importador de dados (CSV / JSON / XML)</li>
+            </ul>
+          </div>
+          <button
+            type="button"
+            onclick="openCheckout('pro', 'Profissional', 149.90)"
+            class="mt-6 w-full rounded-xl bg-emerald-500 py-3 text-sm font-bold text-slate-950 hover:bg-emerald-400"
+          >
+            Assinar Profissional via PIX
+          </button>
+        </div>
+
+        <div class="flex flex-col justify-between rounded-2xl border border-slate-800 bg-slate-900 p-6">
+          <div>
+            <h3 class="text-lg font-bold text-white">Multi-Lojas</h3>
+            <p class="mt-1 text-xs text-slate-400">Para redes e múltiplas filiais</p>
+            <div class="mt-4 text-3xl font-extrabold text-white">R$ 249,90<span class="text-xs font-normal text-slate-400">/mês</span></div>
+            <ul class="mt-5 space-y-2 text-xs text-slate-300">
+              <li>• Múltiplas empresas/filiais no mesmo painel</li>
+              <li>• Suporte remoto prioritário via WhatsApp</li>
+              <li>• Migração assistida de banco de dados</li>
+              <li>• Todos os recursos do Profissional</li>
+            </ul>
+          </div>
+          <button
+            type="button"
+            onclick="openCheckout('enterprise', 'Multi-Lojas', 249.90)"
+            class="mt-6 w-full rounded-xl border border-slate-700 bg-slate-800 py-2.5 text-sm font-bold text-white hover:bg-slate-700"
+          >
+            Assinar Multi-Lojas via PIX
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section id="faq" class="border-t border-slate-800/80 bg-slate-900/40 px-4 py-14">
+    <div class="mx-auto max-w-3xl space-y-4">
+      <h2 class="text-center text-2xl font-bold text-white">Perguntas Frequentes</h2>
+      <div class="rounded-xl border border-slate-800 bg-slate-900 p-4 text-sm">
+        <div class="font-semibold text-white">Cada empresa vê apenas os próprios dados?</div>
+        <p class="mt-1 text-xs text-slate-400">Sim. O isolamento é garantido no banco de dados PostgreSQL por empresa e por perfil de acesso.</p>
+      </div>
+      <div class="rounded-xl border border-slate-800 bg-slate-900 p-4 text-sm">
+        <div class="font-semibold text-white">Posso importar clientes e estoque de outro programa?</div>
+        <p class="mt-1 text-xs text-slate-400">Sim, basta exportar seu cadastro antigo para CSV/Excel, JSON ou XML e usar o importador visual integrado.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer class="border-t border-slate-800 px-4 py-8 text-center text-xs text-slate-500">
+    GestãoTech ERP • Sistema Comercial para Assistência Técnica e Loja de Informática
+  </footer>
+
+  <!-- Modal Checkout PIX -->
+  <div id="checkout-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 p-4 backdrop-blur-xs">
+    <div class="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-6 text-slate-100 shadow-2xl">
+      <div class="flex items-start justify-between">
+        <div>
+          <h3 id="modal-plan-title" class="text-lg font-bold text-white">Assinar Plano</h3>
+          <p id="modal-plan-price" class="text-sm font-semibold text-emerald-400"></p>
+        </div>
+        <button type="button" onclick="closeCheckout()" class="rounded-lg px-2 py-1 text-slate-400 hover:bg-slate-800 hover:text-white">✕</button>
+      </div>
+
+      <form id="checkout-form" class="mt-4 space-y-3 text-xs">
+        <input id="c-company" type="text" required placeholder="Nome da sua empresa *" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white" />
+        <input id="c-owner" type="text" required placeholder="Seu nome *" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white" />
+        <input id="c-email" type="email" required placeholder="Seu e-mail de acesso *" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white" />
+
+        <div id="pix-box" class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 space-y-2">
+          <div class="font-semibold text-emerald-300">PIX Copia e Cola (Padrão Banco Central)</div>
+          <div id="pix-code" class="break-all rounded-lg bg-slate-950 p-2 font-mono text-[11px] text-slate-300"></div>
+          <button type="button" onclick="copyPix()" class="rounded-lg bg-emerald-500 px-3 py-1.5 font-bold text-slate-950 hover:bg-emerald-400">
+            Copiar Código PIX
+          </button>
+        </div>
+
+        <div class="flex flex-col gap-2 pt-2">
+          <button type="submit" class="w-full rounded-xl bg-sky-500 py-2.5 text-sm font-bold text-slate-950 hover:bg-sky-400">
+            Enviar Comprovante / Liberar no WhatsApp
+          </button>
+          <a href="/" class="text-center text-xs font-semibold text-slate-400 hover:text-white hover:underline">
+            Ou criar conta diretamente dentro do sistema →
+          </a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // CONFIGURAÇÃO COMERCIAL DO VENDEDOR (EDITE AQUI SUA CHAVE PIX E WHATSAPP)
+    const VENDEDOR_CONFIG = {
+      pixKey: '12345678000190',
+      merchantName: 'GESTAOTECH ERP',
+      merchantCity: 'SAO PAULO',
+      whatsappSuporte: '5511987654321',
+    };
+
+    let currentPlan = { id: 'pro', name: 'Profissional', price: 149.90 };
+
+    function tlv(id, val) {
+      return id + String(val.length).padStart(2, '0') + val;
+    }
+
+    function crc16(payload) {
+      let crc = 0xffff;
+      for (let i = 0; i < payload.length; i++) {
+        crc ^= payload.charCodeAt(i) << 8;
+        for (let b = 0; b < 8; b++) {
+          crc = (crc & 0x8000) !== 0 ? ((crc << 1) ^ 0x1021) & 0xffff : (crc << 1) & 0xffff;
+        }
+      }
+      return crc.toString(16).toUpperCase().padStart(4, '0');
+    }
+
+    function generatePix(amount, txid) {
+      const mai = tlv('00', 'br.gov.bcb.pix') + tlv('01', VENDEDOR_CONFIG.pixKey);
+      const base =
+        tlv('00', '01') +
+        tlv('26', mai) +
+        tlv('52', '0000') +
+        tlv('53', '986') +
+        tlv('54', amount.toFixed(2)) +
+        tlv('58', 'BR') +
+        tlv('59', VENDEDOR_CONFIG.merchantName.slice(0, 25)) +
+        tlv('60', VENDEDOR_CONFIG.merchantCity.slice(0, 15)) +
+        tlv('62', tlv('05', txid)) +
+        '6304';
+      return base + crc16(base);
+    }
+
+    function openCheckout(id, name, price) {
+      currentPlan = { id, name, price };
+      document.getElementById('modal-plan-title').textContent = 'Assinar Plano ' + name;
+      document.getElementById('modal-plan-price').textContent =
+        price.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) + '/mês';
+      document.getElementById('pix-code').textContent = generatePix(price, 'SAAS' + id.toUpperCase());
+      const modal = document.getElementById('checkout-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeCheckout() {
+      const modal = document.getElementById('checkout-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function copyPix() {
+      const code = document.getElementById('pix-code').textContent;
+      navigator.clipboard.writeText(code);
+      alert('Código PIX Copia e Cola copiado!');
+    }
+
+    document.getElementById('checkout-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      const company = document.getElementById('c-company').value.trim();
+      const owner = document.getElementById('c-owner').value.trim();
+      const email = document.getElementById('c-email').value.trim();
+      const msg = encodeURIComponent(
+        `Olá! Acabei de solicitar o *GestãoTech ERP (${currentPlan.name})*.\nEmpresa: ${company}\nResponsável: ${owner}\nE-mail de acesso: ${email}\nSegue o comprovante PIX para liberação!`
+      );
+      window.open(`https://wa.me/${VENDEDOR_CONFIG.whatsappSuporte}?text=${msg}`, '_blank');
+    });
+  </script>
+</body>
+</html>
