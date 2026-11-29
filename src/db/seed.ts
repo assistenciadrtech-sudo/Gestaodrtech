@@ -1,0 +1,725 @@
+import { db } from './localDb';
+import { addDaysToDateStr, addMonthsToDateStr, createId, nowIso, todayDateStr } from '@/lib/format';
+import { buildPixBrCode } from '@/lib/pix';
+import type { Company } from '@/types/domain';
+
+const DEFAULT_COMPANY_ID = '11111111-1111-4111-8111-111111111111';
+
+export async function ensureDefaultMembers(companyId: string): Promise<void> {
+  const count = await db.company_members.where('company_id').equals(companyId).count();
+  if (count > 0) return;
+  const now = nowIso();
+  await db.company_members.bulkAdd([
+    {
+      id: createId(),
+      company_id: companyId,
+      role: 'owner',
+      display_name: 'Administrador / Proprietário',
+      email: 'admin@drtec.com.br',
+      is_active: true,
+      created_at: now,
+      updated_at: now,
+    },
+    {
+      id: createId(),
+      company_id: companyId,
+      role: 'technician',
+      display_name: 'Lucas Ferreira',
+      email: 'lucas@drtec.com.br',
+      is_active: true,
+      created_at: now,
+      updated_at: now,
+    },
+    {
+      id: createId(),
+      company_id: companyId,
+      role: 'technician',
+      display_name: 'Rafael Lima',
+      email: 'rafael@drtec.com.br',
+      is_active: true,
+      created_at: now,
+      updated_at: now,
+    },
+    {
+      id: createId(),
+      company_id: companyId,
+      role: 'cashier',
+      display_name: 'Balcão 01',
+      email: 'pdv@drtec.com.br',
+      is_active: true,
+      created_at: now,
+      updated_at: now,
+    },
+  ]);
+}
+
+export async function ensureInitialData(): Promise<string> {
+  const existingCompanies = await db.companies.toArray();
+  if (existingCompanies.length > 0) {
+    const meta = await db.sync_meta.get('active_company_id');
+    const activeId =
+      meta && existingCompanies.some((c) => c.id === meta.value)
+        ? meta.value
+        : existingCompanies[0].id;
+    await db.sync_meta.put({ key: 'active_company_id', value: activeId });
+    await ensureDefaultMembers(activeId);
+    return activeId;
+  }
+
+  const now = nowIso();
+  const today = todayDateStr();
+
+  const defaultCompany: Company = {
+    id: DEFAULT_COMPANY_ID,
+    name: 'DrTec Informática & Assistência Ltda',
+    trade_name: 'DrTec Tech & Info',
+    document: '12.345.678/0001-90',
+    phone: '(11) 98765-4321',
+    email: 'contato@drtec.com.br',
+    address: 'Av. Paulista, 1000 - Loja 12',
+    city: 'São Paulo',
+    state: 'SP',
+    pix_key: '12345678000190',
+    pix_key_type: 'cnpj',
+    pix_merchant_name: 'DRTEC INFORMATICA',
+    pix_merchant_city: 'SAO PAULO',
+    os_warranty_days: 90,
+    receipt_footer: 'Garantia de 90 dias sobre os serviços executados mediante apresentação deste comprovante.',
+    saas_plan: 'pro',
+    saas_status: 'active',
+    created_at: now,
+    updated_at: now,
+  };
+
+  const supplier1Id = createId();
+  const supplier2Id = createId();
+
+  const customer1Id = createId();
+  const customer2Id = createId();
+  const customer3Id = createId();
+
+  const prod1Id = createId();
+  const prod2Id = createId();
+  const prod3Id = createId();
+  const prod4Id = createId();
+  const prod5Id = createId();
+
+  const os1Id = createId();
+  const os2Id = createId();
+  const os3Id = createId();
+
+  const sale1Id = createId();
+  const cashId = createId();
+
+  const plan1Id = createId();
+  const plan2Id = createId();
+  const sub1Id = createId();
+
+  await db.transaction(
+    'rw',
+    [
+      db.companies,
+      db.suppliers,
+      db.customers,
+      db.products,
+      db.stock_movements,
+      db.service_orders,
+      db.service_order_items,
+      db.sales,
+      db.sale_items,
+      db.cash_registers,
+      db.financial_transactions,
+      db.subscription_plans,
+      db.subscriptions,
+      db.pix_charges,
+      db.sync_meta,
+    ],
+    async () => {
+      await db.companies.add(defaultCompany);
+      await db.sync_meta.put({ key: 'active_company_id', value: defaultCompany.id });
+
+      await db.suppliers.bulkAdd([
+        {
+          id: supplier1Id,
+          company_id: defaultCompany.id,
+          name: 'Distribuidora AllNations Hardware S/A',
+          trade_name: 'AllNations',
+          document: '04.111.222/0001-33',
+          phone: '(11) 3344-5566',
+          email: 'vendas@allnations.com.br',
+          contact_name: 'Marcos Silva',
+          category: 'Hardware e Periféricos',
+          is_active: true,
+          created_at: now,
+          updated_at: now,
+        },
+        {
+          id: supplier2Id,
+          company_id: defaultCompany.id,
+          name: 'PeçasTech Importadora Ltda',
+          trade_name: 'PeçasTech',
+          document: '18.999.888/0001-44',
+          phone: '(11) 3090-1212',
+          email: 'pedidos@pecastech.com.br',
+          contact_name: 'Fernanda Costa',
+          category: 'Telas, Baterias e Componentes Notebook',
+          is_active: true,
+          created_at: now,
+          updated_at: now,
+        },
+      ]);
+
+      await db.customers.bulkAdd([
+        {
+          id: customer1Id,
+          company_id: defaultCompany.id,
+          person_type: 'pf',
+          name: 'Carlos Eduardo Mendes',
+          document: '321.654.987-00',
+          phone: '(11) 99123-4567',
+          email: 'carlos.mendes@email.com',
+          address: 'Rua Augusta, 450, Apto 32',
+          city: 'São Paulo',
+          state: 'SP',
+          notes: 'Cliente recorrente — Notebook Dell e Desktop Gamer',
+          is_active: true,
+          created_at: now,
+          updated_at: now,
+        },
+        {
+          id: customer2Id,
+          company_id: defaultCompany.id,
+          person_type: 'pj',
+          name: 'Clínica Odontológica Sorriso Pleno Ltda',
+          document: '22.444.666/0001-10',
+          phone: '(11) 98222-3344',
+          email: 'ti@sorrisopleno.com.br',
+          address: 'Rua Vergueiro, 2100',
+          city: 'São Paulo',
+          state: 'SP',
+          notes: 'Contrato mensal de suporte para 8 estações de trabalho',
+          is_active: true,
+          created_at: now,
+          updated_at: now,
+        },
+        {
+          id: customer3Id,
+          company_id: defaultCompany.id,
+          person_type: 'pf',
+          name: 'Mariana Almeida Souza',
+          document: '456.789.123-11',
+          phone: '(11) 97444-8899',
+          email: 'mariana.souza@email.com',
+          city: 'São Paulo',
+          state: 'SP',
+          is_active: true,
+          created_at: now,
+          updated_at: now,
+        },
+      ]);
+
+      await db.products.bulkAdd([
+        {
+          id: prod1Id,
+          company_id: defaultCompany.id,
+          supplier_id: supplier1Id,
+          sku: 'SSD-NVME-500',
+          barcode: '7891000000011',
+          name: 'SSD Kingston NV2 500GB M.2 NVMe',
+          category: 'Armazenamento',
+          brand: 'Kingston',
+          unit: 'UN',
+          cost_price: 189.0,
+          sale_price: 299.0,
+          stock_qty: 14,
+          min_stock_qty: 5,
+          location: 'Prateleira A1',
+          ncm: '84717040',
+          is_service: false,
+          is_active: true,
+          created_at: now,
+          updated_at: now,
+        },
+        {
+          id: prod2Id,
+          company_id: defaultCompany.id,
+          supplier_id: supplier1Id,
+          sku: 'RAM-DDR4-8G',
+          barcode: '7891000000028',
+          name: 'Memória Notebook 8GB DDR4 3200MHz',
+          category: 'Memória RAM',
+          brand: 'Crucial',
+          unit: 'UN',
+          cost_price: 95.0,
+          sale_price: 169.0,
+          stock_qty: 9,
+          min_stock_qty: 4,
+          location: 'Prateleira A2',
+          ncm: '84733042',
+          is_service: false,
+          is_active: true,
+          created_at: now,
+          updated_at: now,
+        },
+        {
+          id: prod3Id,
+          company_id: defaultCompany.id,
+          supplier_id: supplier2Id,
+          sku: 'TEL-156-FHD',
+          barcode: '7891000000035',
+          name: 'Tela 15.6" Full HD IPS 30 Pinos Slim',
+          category: 'Peças Notebook',
+          brand: 'BOE',
+          unit: 'UN',
+          cost_price: 290.0,
+          sale_price: 490.0,
+          stock_qty: 2,
+          min_stock_qty: 3,
+          location: 'Gaveta B4',
+          ncm: '85285920',
+          is_service: false,
+          is_active: true,
+          created_at: now,
+          updated_at: now,
+        },
+        {
+          id: prod4Id,
+          company_id: defaultCompany.id,
+          supplier_id: supplier1Id,
+          sku: 'FNT-ATX-500',
+          barcode: '7891000000042',
+          name: 'Fonte ATX 500W 80 Plus Bronze PFC Ativo',
+          category: 'Fontes e Energia',
+          brand: 'Corsair',
+          unit: 'UN',
+          cost_price: 210.0,
+          sale_price: 349.0,
+          stock_qty: 6,
+          min_stock_qty: 2,
+          location: 'Prateleira C1',
+          ncm: '85044090',
+          is_service: false,
+          is_active: true,
+          created_at: now,
+          updated_at: now,
+        },
+        {
+          id: prod5Id,
+          company_id: defaultCompany.id,
+          supplier_id: supplier1Id,
+          sku: 'KIT-TECL-MOU',
+          barcode: '7891000000059',
+          name: 'Combo Teclado e Mouse Sem Fio Logitech MK235',
+          category: 'Periféricos',
+          brand: 'Logitech',
+          unit: 'KIT',
+          cost_price: 115.0,
+          sale_price: 189.9,
+          stock_qty: 11,
+          min_stock_qty: 3,
+          location: 'Vitrine 01',
+          ncm: '84716052',
+          is_service: false,
+          is_active: true,
+          created_at: now,
+          updated_at: now,
+        },
+      ]);
+
+      await db.service_orders.bulkAdd([
+        {
+          id: os1Id,
+          company_id: defaultCompany.id,
+          order_number: 1001,
+          tracking_token: 'OS1001-DEMO01',
+          customer_id: customer1Id,
+          customer_name: 'Carlos Eduardo Mendes',
+          customer_phone: '(11) 99123-4567',
+          technician_name: 'Lucas Ferreira',
+          equipment_type: 'Notebook',
+          brand_model: 'Dell Inspiron 15 3520',
+          serial_number: 'DL-99812-BR',
+          accessories: 'Carregador original',
+          entry_checklist: {
+            powers_on: true,
+            screen_intact: true,
+            charger_included: true,
+            battery_included: true,
+            backup_requested: true,
+          },
+          reported_issue: 'Lentidão extrema ao iniciar e travamentos ao abrir planilhas.',
+          technical_diagnosis: 'HD mecânico com setores defeituosos (health 42%). Recomendado upgrade para SSD NVMe 500GB + reinstalação do Windows.',
+          solution_applied: '',
+          priority: 'high',
+          status: 'waiting_approval',
+          labor_total: 150,
+          parts_total: 299,
+          discount_total: 0,
+          grand_total: 449,
+          warranty_days: 90,
+          payment_status: 'pending',
+          opened_at: now,
+          created_at: now,
+          updated_at: now,
+        },
+        {
+          id: os2Id,
+          company_id: defaultCompany.id,
+          order_number: 1002,
+          tracking_token: 'OS1002-DEMO02',
+          customer_id: customer3Id,
+          customer_name: 'Mariana Almeida Souza',
+          customer_phone: '(11) 97444-8899',
+          technician_name: 'Lucas Ferreira',
+          equipment_type: 'Notebook',
+          brand_model: 'Lenovo IdeaPad 3i',
+          serial_number: 'LN-44321-XY',
+          accessories: 'Sem carregador',
+          entry_checklist: {
+            powers_on: true,
+            screen_intact: false,
+            charger_included: false,
+            battery_included: true,
+            backup_requested: false,
+          },
+          reported_issue: 'Tela trincada após queda, imagem com faixas pretas.',
+          technical_diagnosis: 'Necessária substituição do display 15.6" Full HD 30 pinos.',
+          solution_applied: 'Substituição de tela e calibração de dobradiças.',
+          priority: 'normal',
+          status: 'in_progress',
+          labor_total: 120,
+          parts_total: 490,
+          discount_total: 0,
+          grand_total: 610,
+          warranty_days: 90,
+          payment_status: 'pending',
+          opened_at: now,
+          created_at: now,
+          updated_at: now,
+        },
+        {
+          id: os3Id,
+          company_id: defaultCompany.id,
+          order_number: 1003,
+          tracking_token: 'OS1003-DEMO03',
+          customer_id: customer2Id,
+          customer_name: 'Clínica Odontológica Sorriso Pleno Ltda',
+          customer_phone: '(11) 98222-3344',
+          technician_name: 'Rafael Lima',
+          equipment_type: 'Desktop',
+          brand_model: 'PC Recepção Core i5',
+          serial_number: 'PC-CLIN-01',
+          accessories: 'Somente gabinete',
+          entry_checklist: {
+            powers_on: false,
+            screen_intact: true,
+            charger_included: false,
+            battery_included: false,
+            backup_requested: false,
+          },
+          reported_issue: 'Computador não liga após queda de energia.',
+          technical_diagnosis: 'Fonte ATX queimada na linha primária.',
+          solution_applied: 'Troca da fonte por Corsair 500W 80 Plus Bronze e limpeza interna.',
+          priority: 'urgent',
+          status: 'delivered',
+          labor_total: 120,
+          parts_total: 349,
+          discount_total: 19,
+          grand_total: 450,
+          warranty_days: 90,
+          payment_status: 'paid',
+          payment_method: 'pix',
+          opened_at: now,
+          completed_at: now,
+          delivered_at: now,
+          created_at: now,
+          updated_at: now,
+        },
+      ]);
+
+      await db.service_order_items.bulkAdd([
+        {
+          id: createId(),
+          company_id: defaultCompany.id,
+          service_order_id: os1Id,
+          product_id: prod1Id,
+          item_type: 'part',
+          description: 'SSD Kingston NV2 500GB M.2 NVMe',
+          quantity: 1,
+          unit_price: 299,
+          total_price: 299,
+          created_at: now,
+          updated_at: now,
+        },
+        {
+          id: createId(),
+          company_id: defaultCompany.id,
+          service_order_id: os1Id,
+          item_type: 'service',
+          description: 'Formatação, backup e instalação SSD',
+          quantity: 1,
+          unit_price: 150,
+          total_price: 150,
+          created_at: now,
+          updated_at: now,
+        },
+        {
+          id: createId(),
+          company_id: defaultCompany.id,
+          service_order_id: os2Id,
+          product_id: prod3Id,
+          item_type: 'part',
+          description: 'Tela 15.6" Full HD IPS 30 Pinos Slim',
+          quantity: 1,
+          unit_price: 490,
+          total_price: 490,
+          created_at: now,
+          updated_at: now,
+        },
+        {
+          id: createId(),
+          company_id: defaultCompany.id,
+          service_order_id: os2Id,
+          item_type: 'service',
+          description: 'Mão de obra troca de display notebook',
+          quantity: 1,
+          unit_price: 120,
+          total_price: 120,
+          created_at: now,
+          updated_at: now,
+        },
+        {
+          id: createId(),
+          company_id: defaultCompany.id,
+          service_order_id: os3Id,
+          product_id: prod4Id,
+          item_type: 'part',
+          description: 'Fonte ATX 500W 80 Plus Bronze PFC Ativo',
+          quantity: 1,
+          unit_price: 349,
+          total_price: 349,
+          created_at: now,
+          updated_at: now,
+        },
+        {
+          id: createId(),
+          company_id: defaultCompany.id,
+          service_order_id: os3Id,
+          item_type: 'service',
+          description: 'Diagnóstico e substituição de fonte + preventiva',
+          quantity: 1,
+          unit_price: 120,
+          total_price: 120,
+          created_at: now,
+          updated_at: now,
+        },
+      ]);
+
+      await db.cash_registers.add({
+        id: cashId,
+        company_id: defaultCompany.id,
+        operator_name: 'Operador Principal',
+        opening_balance: 300,
+        status: 'open',
+        opened_at: now,
+        notes: 'Abertura inicial do turno',
+        created_at: now,
+        updated_at: now,
+      });
+
+      await db.sales.add({
+        id: sale1Id,
+        company_id: defaultCompany.id,
+        sale_number: 5001,
+        customer_id: customer1Id,
+        customer_name: 'Carlos Eduardo Mendes',
+        seller_name: 'Balcão 01',
+        subtotal: 358.9,
+        discount_total: 8.9,
+        grand_total: 350.0,
+        payment_method: 'pix',
+        amount_paid: 350.0,
+        change_amount: 0,
+        status: 'completed',
+        sold_at: now,
+        created_at: now,
+        updated_at: now,
+      });
+
+      await db.sale_items.bulkAdd([
+        {
+          id: createId(),
+          company_id: defaultCompany.id,
+          sale_id: sale1Id,
+          product_id: prod2Id,
+          product_name: 'Memória Notebook 8GB DDR4 3200MHz',
+          sku: 'RAM-DDR4-8G',
+          quantity: 1,
+          unit_price: 169.0,
+          cost_price: 95.0,
+          total_price: 169.0,
+          created_at: now,
+          updated_at: now,
+        },
+        {
+          id: createId(),
+          company_id: defaultCompany.id,
+          sale_id: sale1Id,
+          product_id: prod5Id,
+          product_name: 'Combo Teclado e Mouse Sem Fio Logitech MK235',
+          sku: 'KIT-TECL-MOU',
+          quantity: 1,
+          unit_price: 189.9,
+          cost_price: 115.0,
+          total_price: 189.9,
+          created_at: now,
+          updated_at: now,
+        },
+      ]);
+
+      await db.financial_transactions.bulkAdd([
+        {
+          id: createId(),
+          company_id: defaultCompany.id,
+          cash_register_id: cashId,
+          tx_type: 'income',
+          category: 'Ordem de Serviço',
+          description: 'Recebimento OS #1003 — Clínica Odontológica Sorriso Pleno',
+          amount: 450.0,
+          payment_method: 'pix',
+          status: 'paid',
+          due_date: today,
+          paid_at: now,
+          reference_type: 'service_order',
+          reference_id: os3Id,
+          customer_id: customer2Id,
+          created_at: now,
+          updated_at: now,
+        },
+        {
+          id: createId(),
+          company_id: defaultCompany.id,
+          cash_register_id: cashId,
+          tx_type: 'income',
+          category: 'Venda PDV',
+          description: 'Venda PDV #5001 — Carlos Eduardo Mendes',
+          amount: 350.0,
+          payment_method: 'pix',
+          status: 'paid',
+          due_date: today,
+          paid_at: now,
+          reference_type: 'sale',
+          reference_id: sale1Id,
+          customer_id: customer1Id,
+          created_at: now,
+          updated_at: now,
+        },
+        {
+          id: createId(),
+          company_id: defaultCompany.id,
+          tx_type: 'expense',
+          category: 'Fornecedores / Reposição',
+          description: 'Compra de estoque — Distribuidora AllNations',
+          amount: 580.0,
+          payment_method: 'pix',
+          status: 'paid',
+          due_date: today,
+          paid_at: now,
+          reference_type: 'purchase',
+          supplier_id: supplier1Id,
+          created_at: now,
+          updated_at: now,
+        },
+        {
+          id: createId(),
+          company_id: defaultCompany.id,
+          tx_type: 'expense',
+          category: 'Despesas Fixas',
+          description: 'Internet Fibra + Energia Loja',
+          amount: 389.9,
+          payment_method: 'pix',
+          status: 'pending',
+          due_date: addDaysToDateStr(today, 5),
+          reference_type: 'manual',
+          created_at: now,
+          updated_at: now,
+        },
+      ]);
+
+      await db.subscription_plans.bulkAdd([
+        {
+          id: plan1Id,
+          company_id: defaultCompany.id,
+          name: 'Suporte Empresarial Essencial (até 10 PCs)',
+          description: 'Monitoramento preventivo, backup em nuvem, 2 visitas técnicas presenciais/mês e suporte remoto ilimitado.',
+          monthly_price: 590.0,
+          billing_cycle: 'monthly',
+          included_visits: 2,
+          sla_hours: 12,
+          is_active: true,
+          created_at: now,
+          updated_at: now,
+        },
+        {
+          id: plan2Id,
+          company_id: defaultCompany.id,
+          name: 'Assistência VIP Residencial / Home Office',
+          description: 'Limpeza preventiva semestral, suporte remoto prioritário e 20% de desconto em peças.',
+          monthly_price: 89.9,
+          billing_cycle: 'monthly',
+          included_visits: 1,
+          sla_hours: 24,
+          is_active: true,
+          created_at: now,
+          updated_at: now,
+        },
+      ]);
+
+      const nextDue = addMonthsToDateStr(today, 0, 10);
+      await db.subscriptions.add({
+        id: sub1Id,
+        company_id: defaultCompany.id,
+        plan_id: plan1Id,
+        customer_id: customer2Id,
+        customer_name: 'Clínica Odontológica Sorriso Pleno Ltda',
+        plan_name: 'Suporte Empresarial Essencial (até 10 PCs)',
+        monthly_price: 590.0,
+        billing_day: 10,
+        status: 'active',
+        next_due_date: nextDue,
+        notes: 'Contrato anual renovável',
+        created_at: now,
+        updated_at: now,
+      });
+
+      const txid = `SUB1001${today.replace(/-/g, '')}`;
+      const brCode = buildPixBrCode({
+        pixKey: defaultCompany.pix_key || '12345678000190',
+        merchantName: defaultCompany.pix_merchant_name || defaultCompany.name,
+        merchantCity: defaultCompany.pix_merchant_city || defaultCompany.city || 'SAO PAULO',
+        amount: 590.0,
+        txid,
+        description: 'Assinatura Suporte TI',
+      });
+
+      await db.pix_charges.add({
+        id: createId(),
+        company_id: defaultCompany.id,
+        subscription_id: sub1Id,
+        customer_id: customer2Id,
+        txid,
+        description: 'Mensalidade Suporte Empresarial — Clínica Sorriso Pleno',
+        amount: 590.0,
+        pix_key: defaultCompany.pix_key || '12345678000190',
+        brcode_payload: brCode,
+        status: 'pending',
+        due_date: nextDue,
+        created_at: now,
+        updated_at: now,
+      });
+    }
+  );
+
+  await ensureDefaultMembers(defaultCompany.id);
+  return defaultCompany.id;
+}
