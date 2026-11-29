@@ -13,6 +13,7 @@ import { ReportsPage } from '@/pages/ReportsPage';
 import { ImportPage } from '@/pages/ImportPage';
 import { SettingsPage } from '@/pages/SettingsPage';
 import { PublicOsTrackingPage } from '@/pages/PublicOsTrackingPage';
+import { AuthGatePage } from '@/pages/AuthGatePage';
 
 function getInitialTrackingToken(): string | null {
   if (typeof window === 'undefined') return null;
@@ -21,7 +22,17 @@ function getInitialTrackingToken(): string | null {
 }
 
 const ActiveRouteView: React.FC = () => {
-  const { ready, route, canAccessRoute, setRoute } = useApp();
+  const {
+    ready,
+    authState,
+    cloudUser,
+    completeCloudAuth,
+    enterDemoMode,
+    signOut,
+    route,
+    canAccessRoute,
+    setRoute,
+  } = useApp();
   const [trackingToken, setTrackingToken] = useState<string | null>(getInitialTrackingToken);
 
   if (trackingToken) {
@@ -48,6 +59,18 @@ const ActiveRouteView: React.FC = () => {
           </p>
         </div>
       </div>
+    );
+  }
+
+  if (authState === 'login' || authState === 'onboarding') {
+    return (
+      <AuthGatePage
+        mode={authState === 'onboarding' ? 'onboarding' : 'login'}
+        pendingUser={cloudUser}
+        onAuthenticated={completeCloudAuth}
+        onEnterDemoMode={enterDemoMode}
+        onSignOut={signOut}
+      />
     );
   }
 

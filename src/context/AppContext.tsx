@@ -1,9 +1,14 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import type { User } from '@supabase/supabase-js';
 import { db } from '@/db/localDb';
 import { ensureInitialData } from '@/db/seed';
 import { getPendingSyncCount, runSync, type SyncReport } from '@/db/syncEngine';
+import { bootstrapCloudSession, clearLocalBusinessData } from '@/db/tenantAuth';
+import { getSupabaseClient } from '@/lib/supabase';
 import { canAccessRoute as checkRouteAccess, canViewFinancials as checkFinancialAccess } from '@/lib/permissions';
 import type { AppRoute, Company, CompanyMember, CompanyRole } from '@/types/domain';
+
+export type AuthState = 'loading' | 'login' | 'onboarding' | 'authenticated' | 'demo';
 
 export interface ToastMessage {
   id: string;
@@ -13,6 +18,11 @@ export interface ToastMessage {
 
 interface AppContextValue {
   ready: boolean;
+  authState: AuthState;
+  cloudUser: User | null;
+  completeCloudAuth: () => Promise<void>;
+  enterDemoMode: () => Promise<void>;
+  signOut: () => Promise<void>;
   route: AppRoute;
   setRoute: (route: AppRoute) => void;
   companies: Company[];
@@ -21,6 +31,7 @@ interface AppContextValue {
   members: CompanyMember[];
   activeMember: CompanyMember | null;
   activeRole: CompanyRole;
+  canSwitchProfile: boolean;
   switchMember: (memberId: string) => Promise<void>;
   canAccessRoute: (route: AppRoute) => boolean;
   canViewFinancials: boolean;
@@ -43,6 +54,9 @@ const AppContext = createContext<AppContextValue | null>(null);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [ready, setReady] = useState(false);
+  const [authState, setAuthState] = useState<AuthState>('loading');
+  const [cloudUser, setCloudUser] = useState<User | null>(null);
+  const [realCloudRole, setRealCloudRole] = useState<CompanyRole | null>(null);
   const [route, setRoute] = useState<AppRoute>('dashboard');
   const [companies, setCompanies] = useState<Company[]>([]);
   const [activeCompany, setActiveCompany] = useState<Company | null>(null);
@@ -91,25 +105,104 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         null;
       setMembers(activeList);
       setActiveMember(selectedMember);
+      if (cloudUser) {
+        const realMember = activeList.find((m) => m.user_id === cloudUser.id);
+        setRealCloudRole(realMember?.role || null);
+      } else {
+        setRealCloudRole(null);
+      }
       setPendingSyncCount(pending);
     } else {
       setMembers([]);
       setActiveMember(null);
+      setRealCloudRole(null);
     }
     setDataVersion((v) => v + 1);
-  }, []);
+  }, [cloudUser]);
+
+  const initializeAuthAndData = useCallback(async () => {
+    const supabase = getSupabaseClient();
+    if (!supabase) {
+      await ensureInitialData();
+      await reloadData();
+      setAuthState('demo');
+      setReady(true);
+      return;
+    }
+
+    const { data: sessionData } = await supabase.auth.getSession();
+    const user = sessionData.session?.user ?? null;
+
+    if (!user) {
+      setCloudUser(null);
+      setRealCloudRole(null);
+      setAuthState('login');
+      setReady(true);
+      return;
+    }
+
+    setCloudUser(user);
+    const result = await bootstrapCloudSession(user);
+    if (result.status === 'ready') {
+      await reloadData();
+      setAuthState('authenticated');
+      setReady(true);
+    } else if (result.status === 'needs_onboarding') {
+      setAuthState('onboarding');
+      setReady(true);
+    } else {
+      const cached = await db.companies.toArray();
+      if (cached.length > 0) {
+        await reloadData();
+        setAuthState('authenticated');
+      } else {
+        setAuthState('login');
+      }
+      setReady(true);
+    }
+  }, [reloadData]);
 
   useEffect(() => {
-    let mounted = true;
-    ensureInitialData().then(async () => {
-      if (!mounted) return;
-      await reloadData();
-      setReady(true);
-    });
-    return () => {
-      mounted = false;
-    };
+    void initializeAuthAndData();
+  }, [initializeAuthAndData]);
+
+  const completeCloudAuth = useCallback(async () => {
+    setReady(false);
+    setRoute('dashboard');
+    await initializeAuthAndData();
+  }, [initializeAuthAndData]);
+
+  const enterDemoMode = useCallback(async () => {
+    setReady(false);
+    setCloudUser(null);
+    setRealCloudRole(null);
+    await ensureInitialData();
+    await reloadData();
+    setRoute('dashboard');
+    setAuthState('demo');
+    setReady(true);
   }, [reloadData]);
+
+  const signOut = useCallback(async () => {
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      await supabase.auth.signOut();
+    }
+    await clearLocalBusinessData();
+    setCloudUser(null);
+    setRealCloudRole(null);
+    setCompanies([]);
+    setActiveCompany(null);
+    setMembers([]);
+    setActiveMember(null);
+    setRoute('dashboard');
+    setAuthState(supabase ? 'login' : 'demo');
+    if (!supabase) {
+      await ensureInitialData();
+      await reloadData();
+    }
+    notify('info', 'Sessão encerrada com segurança.');
+  }, [notify, reloadData]);
 
   const triggerSync = useCallback(async () => {
     if (!activeCompany) return null;
@@ -143,6 +236,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [notify, triggerSync]);
 
   const activeRole: CompanyRole = activeMember?.role || 'owner';
+  const canSwitchProfile =
+    authState === 'demo' || realCloudRole === 'owner' || realCloudRole === 'admin';
 
   const canAccessRoute = useCallback(
     (targetRoute: AppRoute) => checkRouteAccess(activeRole, targetRoute),
@@ -189,6 +284,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     <AppContext.Provider
       value={{
         ready,
+        authState,
+        cloudUser,
+        completeCloudAuth,
+        enterDemoMode,
+        signOut,
         route,
         setRoute,
         companies,
@@ -197,6 +297,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         members,
         activeMember,
         activeRole,
+        canSwitchProfile,
         switchMember,
         canAccessRoute,
         canViewFinancials,

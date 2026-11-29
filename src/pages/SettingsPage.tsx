@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Building2, Cloud, Database, Plus, RefreshCw, ShieldCheck, Trash2, UserPlus } from 'lucide-react';
 import { db } from '@/db/localDb';
 import { deleteCompanyMember, saveCompany, saveCompanyMember } from '@/db/repositories';
+import { createCloudCompanyAndActivate } from '@/db/tenantAuth';
 import { useApp } from '@/context/AppContext';
 import { getSupabaseClient, getSupabaseConfig, saveLocalSupabaseConfig } from '@/lib/supabase';
 import { Modal } from '@/components/ui/Modal';
@@ -22,6 +23,8 @@ export const SettingsPage: React.FC = () => {
     switchCompany,
     reloadData,
     notify,
+    cloudUser,
+    isOnline,
     pendingSyncCount,
     lastSyncReport,
     triggerSync,
@@ -133,24 +136,38 @@ export const SettingsPage: React.FC = () => {
   const handleCreateTenant = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTenantName.trim()) return;
-    const created = await saveCompany({
-      name: newTenantName.trim(),
-      trade_name: newTenantName.trim(),
-      document: newTenantDoc.trim(),
-      city: newTenantCity.trim() || 'São Paulo',
-      pix_merchant_name: newTenantName.trim().slice(0, 25),
-      pix_merchant_city: newTenantCity.trim() || 'SAO PAULO',
-    });
-    await saveCompanyMember(created.id, {
-      display_name: 'Proprietário',
-      role: 'owner',
-      is_active: true,
-    });
-    await switchCompany(created.id);
-    setNewTenantOpen(false);
-    setNewTenantName('');
-    setNewTenantDoc('');
-    setNewTenantCity('');
+    try {
+      if (cloudUser && isOnline) {
+        const created = await createCloudCompanyAndActivate({
+          user: cloudUser,
+          companyName: newTenantName.trim(),
+          document: newTenantDoc.trim(),
+          city: newTenantCity.trim() || 'São Paulo',
+        });
+        await switchCompany(created.id);
+      } else {
+        const created = await saveCompany({
+          name: newTenantName.trim(),
+          trade_name: newTenantName.trim(),
+          document: newTenantDoc.trim(),
+          city: newTenantCity.trim() || 'São Paulo',
+          pix_merchant_name: newTenantName.trim().slice(0, 25),
+          pix_merchant_city: newTenantCity.trim() || 'SAO PAULO',
+        });
+        await saveCompanyMember(created.id, {
+          display_name: 'Proprietário',
+          role: 'owner',
+          is_active: true,
+        });
+        await switchCompany(created.id);
+      }
+      setNewTenantOpen(false);
+      setNewTenantName('');
+      setNewTenantDoc('');
+      setNewTenantCity('');
+    } catch (err) {
+      notify('error', err instanceof Error ? err.message : 'Erro ao criar empresa.');
+    }
   };
 
   const handleAddMember = async (e: React.FormEvent) => {

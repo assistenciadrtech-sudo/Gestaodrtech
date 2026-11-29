@@ -622,3 +622,67 @@ END;
 $$;
 
 GRANT EXECUTE ON FUNCTION public.get_service_order_tracking(TEXT) TO anon, authenticated;
+
+-- ----------------------------------------------------------------------------
+-- 14. ONBOARDING MULTI-EMPRESA (CRIA EMPRESA + VINCULA PROPRIETÁRIO ATOMICAMENTE)
+-- ----------------------------------------------------------------------------
+
+CREATE OR REPLACE FUNCTION public.create_company_with_owner(
+  p_name TEXT,
+  p_trade_name TEXT DEFAULT NULL,
+  p_document TEXT DEFAULT NULL,
+  p_city TEXT DEFAULT NULL,
+  p_display_name TEXT DEFAULT 'Proprietário'
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_uid UUID;
+  v_company public.companies%ROWTYPE;
+BEGIN
+  v_uid := auth.uid();
+  IF v_uid IS NULL THEN
+    RAISE EXCEPTION 'Usuário não autenticado.';
+  END IF;
+
+  INSERT INTO public.companies (
+    name,
+    trade_name,
+    document,
+    city,
+    pix_merchant_name,
+    pix_merchant_city
+  )
+  VALUES (
+    TRIM(p_name),
+    COALESCE(NULLIF(TRIM(p_trade_name), ''), TRIM(p_name)),
+    NULLIF(TRIM(p_document), ''),
+    NULLIF(TRIM(p_city), ''),
+    LEFT(UPPER(REGEXP_REPLACE(COALESCE(NULLIF(TRIM(p_trade_name), ''), TRIM(p_name)), '[^a-zA-Z0-9 ]', '', 'g')), 25),
+    LEFT(UPPER(COALESCE(NULLIF(TRIM(p_city), ''), 'SAO PAULO')), 15)
+  )
+  RETURNING * INTO v_company;
+
+  INSERT INTO public.company_members (
+    company_id,
+    user_id,
+    role,
+    display_name,
+    is_active
+  )
+  VALUES (
+    v_company.id,
+    v_uid,
+    'owner',
+    COALESCE(NULLIF(TRIM(p_display_name), ''), 'Proprietário'),
+    TRUE
+  );
+
+  RETURN to_jsonb(v_company);
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.create_company_with_owner(TEXT, TEXT, TEXT, TEXT, TEXT) TO authenticated;

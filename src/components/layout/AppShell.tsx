@@ -7,6 +7,7 @@ import {
   CreditCard,
   FileSpreadsheet,
   LayoutDashboard,
+  LogOut,
   Menu,
   Package,
   RefreshCw,
@@ -55,8 +56,12 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     members,
     activeMember,
     activeRole,
+    canSwitchProfile,
     switchMember,
     canAccessRoute,
+    authState,
+    cloudUser,
+    signOut,
     isOnline,
     pendingSyncCount,
     syncing,
@@ -118,17 +123,23 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                   {ROLE_LABELS[activeRole]}
                 </span>
               </label>
-              <select
-                value={activeMember?.id || ''}
-                onChange={(e) => void switchMember(e.target.value)}
-                className="w-full rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-medium text-white focus:border-sky-500 focus:outline-none"
-              >
-                {members.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.display_name} ({ROLE_LABELS[m.role]})
-                  </option>
-                ))}
-              </select>
+              {canSwitchProfile ? (
+                <select
+                  value={activeMember?.id || ''}
+                  onChange={(e) => void switchMember(e.target.value)}
+                  className="w-full rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-medium text-white focus:border-sky-500 focus:outline-none"
+                >
+                  {members.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.display_name} ({ROLE_LABELS[m.role]})
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <div className="rounded-lg border border-slate-700 bg-slate-800/70 px-2.5 py-1.5 text-xs font-medium text-slate-200">
+                  {activeMember?.display_name || cloudUser?.email}
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -155,12 +166,25 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
           })}
         </nav>
 
-        <div className="border-t border-slate-800 p-4 text-xs text-slate-400">
+        <div className="space-y-2.5 border-t border-slate-800 p-4 text-xs text-slate-400">
           <div className="flex items-center justify-between">
             <span>Fila de Sync</span>
             <span className="rounded-full bg-slate-800 px-2 py-0.5 font-semibold text-slate-200">
               {pendingSyncCount} pendente(s)
             </span>
+          </div>
+          <div className="flex items-center justify-between gap-2 border-t border-slate-800/80 pt-2.5">
+            <span className="truncate text-[11px] text-slate-400">
+              {authState === 'authenticated' ? cloudUser?.email : 'Modo Demo Local'}
+            </span>
+            <button
+              type="button"
+              onClick={() => void signOut()}
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-slate-800 px-2.5 py-1 text-[11px] font-semibold text-slate-200 hover:bg-rose-900/70 hover:text-white"
+              title="Sair ou trocar de empresa/conta"
+            >
+              <LogOut className="h-3 w-3" /> Sair
+            </button>
           </div>
         </div>
       </aside>
@@ -195,7 +219,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                   </option>
                 ))}
               </select>
-              {members.length > 0 && (
+              {members.length > 0 && canSwitchProfile && (
                 <select
                   value={activeMember?.id || ''}
                   onChange={(e) => void switchMember(e.target.value)}
