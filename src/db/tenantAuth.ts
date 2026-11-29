@@ -193,14 +193,52 @@ export async function createCloudCompanyAndActivate(params: {
     p_display_name: params.ownerDisplayName?.trim() || params.user.email?.split('@')[0] || 'Proprietário',
   });
 
-  if (error || !data) {
-    throw new Error(
-      error?.message ||
-        'Falha ao criar empresa no Supabase. Verifique se o SQL atualizado (função create_company_with_owner) foi executado no SQL Editor.'
-    );
+  let createdCompany: Company | null = (data as Company | null) || null;
+
+  // Fallback caso a função RPC ainda não tenha sido executada no SQL Editor do Supabase
+  if (error || !createdCompany) {
+    const newCompanyId = createId();
+    const displayName =
+      params.ownerDisplayName?.trim() || params.user.email?.split('@')[0] || 'Proprietário';
+
+    const { error: compInsertErr } = await supabase.from('companies').insert({
+      id: newCompanyId,
+      name: params.companyName.trim(),
+      trade_name: params.companyName.trim(),
+      document: params.document?.trim() || null,
+      city: params.city?.trim() || null,
+      pix_merchant_name: params.companyName.trim().slice(0, 25),
+      pix_merchant_city: (params.city?.trim() || 'SAO PAULO').slice(0, 15).toUpperCase(),
+    });
+
+    if (compInsertErr) {
+      throw new Error(error?.message || compInsertErr.message);
+    }
+
+    const { error: memInsertErr } = await supabase.from('company_members').insert({
+      company_id: newCompanyId,
+      user_id: params.user.id,
+      role: 'owner',
+      display_name: displayName,
+      is_active: true,
+    });
+
+    if (memInsertErr) {
+      throw new Error(error?.message || memInsertErr.message);
+    }
+
+    const { data: fetchedCompany, error: fetchErr } = await supabase
+      .from('companies')
+      .select('*')
+      .eq('id', newCompanyId)
+      .single();
+
+    if (fetchErr || !fetchedCompany) {
+      throw new Error(fetchErr?.message || error?.message || 'Falha ao carregar empresa criada.');
+    }
+    createdCompany = fetchedCompany as Company;
   }
 
-  const createdCompany = data as Company;
   const now = nowIso();
 
   const { data: memberRow } = await supabase
